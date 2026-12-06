@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f7f5fa" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121020" media="(prefers-color-scheme: dark)" />
+    <title>Offline — Workout Tracker</title>
+    <!-- Self-contained on purpose: no app CSS or fonts are guaranteed here, so The Wave tokens (docs/reference/design-brief.md §2) are inlined. -->
+    <style>
+      :root { color-scheme: light dark; --bg: #f7f5fa; --surface: #ffffff; --border: #e4e0ee; --ink: #1c1a2b; --text-2: #5e5a72;
+        --primary: #4b3f9e; --on-primary: #ffffff; --primary-hover: color-mix(in srgb, var(--primary) 90%, #000); --danger: #b53d33; --danger-bg: #fbe7e5; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #121020; --surface: #1c1a2b; --border: #2f2b46; --ink: #f2f0f8;
+        --text-2: #b5b0cc; --primary: #a79cf7; --on-primary: #14122a; --primary-hover: color-mix(in srgb, var(--primary) 90%, #fff); --danger: #f28b82; --danger-bg: #3a1d1c; } }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: var(--bg); color: var(--ink);
+        font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; padding: 16px; }
+      main { width: 100%; max-width: 28rem; text-align: center; background: var(--surface); border: 1px solid var(--border);
+        border-radius: 28px; padding: 32px 24px; }
+      .pill { display: inline-flex; align-items: center; gap: 6px; margin-top: 20px; padding: 4px 12px; border-radius: 999px;
+        background: var(--danger-bg); color: var(--danger); font-size: .8125rem; font-weight: 700; }
+      .pill::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+      h1 { font: 400 1.5rem/1.2 Georgia, "Times New Roman", serif; letter-spacing: -.01em; margin: 1.25rem 0 .375rem; }
+      h1:lang(ar) { font: 600 1.25rem/1.4 system-ui, "Segoe UI", Tahoma, sans-serif; letter-spacing: 0; }
+      p { color: var(--text-2); margin: .25rem 0; font-size: .9375rem; }
+      hr { border: 0; border-top: 1px solid var(--border); margin: 20px 0 4px; }
+      .button { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; margin-top: 1.5rem;
+        padding: 0 1.5rem; border-radius: 999px; background: var(--primary); color: var(--on-primary); font-weight: 600; text-decoration: none; }
+      .button:hover { background: var(--primary-hover); }
+      .button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    </style>
+  </head>
+  <body>
+    <!-- Shown only when the app itself has not been downloaded to this device yet (first visit offline). -->
+    <main>
+      <img src="/favicon.svg" width="64" height="64" alt="Workout Tracker" />
+      <div><span class="pill">Offline · غير متصل</span></div>
+      <h1>The home server is not reachable</h1>
+      <p>This device has no saved copy of the app yet. Connect to your home network once and open the app; after that it also works offline.</p>
+      <hr />
+      <h1 lang="ar" dir="rtl">لا يمكن الوصول إلى الخادم المنزلي</h1>
+      <p lang="ar" dir="rtl">لا توجد نسخة محفوظة من التطبيق على هذا الجهاز بعد. اتصل بشبكة المنزل مرة واحدة وافتح التطبيق؛ بعدها يعمل دون اتصال أيضًا.</p>
+      <a class="button" href="/">Try again · أعد المحاولة</a>
+    </main>
+  </body>
+</html>

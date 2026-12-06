@@ -1,0 +1,231 @@
+// Daily Workout Tracker – database schema.
+// SQLite is used for zero-config local development; switching `provider`
+// to "postgresql" works without model changes.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// Role values: "ADMIN" | "USER" (validated in the application layer).
+model User {
+  id             String   @id @default(cuid())
+  /// Display name exactly as the user typed it (any language, spaces, symbols, emoji).
+  username       String   @unique
+  /// Normalized comparison key (see src/lib/username.ts): uniqueness and sign-in use this.
+  usernameKey    String   @unique
+  email          String   @unique
+  passwordHash   String
+  role           String   @default("USER")
+  /// IANA timezone used to decide what "today" means for this user.
+  timezone       String   @default("UTC")
+  /// Incremented on logout-everywhere / password change to revoke issued tokens.
+  tokenVersion   Int      @default(0)
+  /// Incremented by "reset statistics". Offline operations queued against an older generation are not applied.
+  dataGeneration Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  repLogs      RepLog[]
+  dailyTargets DailyExerciseTarget[]
+  exercises    Exercise[]            @relation("ExerciseCreatedBy")
+  syncChanges  SyncChange[]
+  syncOps      SyncOperation[]
+  sessions     DurationSession[]
+  customIcons  CustomIcon[]
+
+  @@index([role])
+}
+
+/// Status values: "ACTIVE" | "INACTIVE" | "ARCHIVED".
+/// Exercises that already have logs are never hard-deleted: `deletedAt` is set instead,
+/// so every historical RepLog keeps a valid foreign key and a readable name.
+model Exercise {
+  id            String    @id @default(cuid())
+  name          String
+  description   String?
+  /// A built-in key (EXERCISE_ICONS) or "custom:<CustomIcon.id>".
+  icon          String    @default("dumbbell")
+  /// Rep goal. Kept when an exercise switches to DURATION, so switching back restores it (0 = never set).
+  dailyTarget   Int
+  status        String    @default("ACTIVE")
+  /// First calendar day (YYYY-MM-DD) on which the exercise is required.
+  availableFrom String
+  publishedAt   DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+
+  createdById String?
+  createdBy   User?   @relation("ExerciseCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  /// "REPS" (count repetitions, `dailyTarget`) | "DURATION" (a timed session, `targetSeconds`).
+  goalType      String @default("REPS")
+  /// Duration goal in seconds (DURATION only; kept the same way when switching back to REPS).
+  targetSeconds Int?
+
+  repLogs       RepLog[]
+  sessions      DurationSession[]
+  dailyTargets  DailyExerciseTarget[]
+  targetHistory ExerciseTargetHistory[]
+  statusHistory ExerciseStatusHistory[]
+
+  @@index([status, deletedAt])
+}
+
+/// Audit trail of every goal an exercise has had (type and value), so a past day keeps the goal of that day.
+model ExerciseTargetHistory {
+  id            String   @id @default(cuid())
+  exerciseId    String
+  dailyTarget   Int
+  changedAt     DateTime @default(now())
+  goalType      String   @default("REPS")
+  targetSeconds Int?
+
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+
+  @@index([exerciseId, changedAt])
+}
+
+/// Audit trail of every status an exercise has had. Decides which exercises could be logged on a past day.
+model ExerciseStatusHistory {
+  id         String   @id @default(cuid())
+  exerciseId String
+  status     String
+  changedAt  DateTime @default(now())
+
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+
+  @@index([exerciseId, changedAt])
+}
+
+/// Snapshot of the target that applied to a user for an exercise on a given day.
+/// Written whenever the user logs reps, so later target edits never rewrite the past.
+model DailyExerciseTarget {
+  id         String   @id @default(cuid())
+  userId     String
+  exerciseId String
+  date       String
+  target     Int
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, exerciseId, date])
+  @@index([userId, date])
+}
+
+/// One batch of reps (e.g. "7 push-ups at lunch"). Daily totals are always SUM(reps).
+model RepLog {
+  id              String   @id @default(cuid())
+  userId          String
+  exerciseId      String
+  /// Day the workout was done, in the user's timezone (YYYY-MM-DD): today, or a past day the user picked.
+  /// Every statistic uses this, never createdAt.
+  date            String
+  reps            Int
+  note            String?
+  /// Client-generated idempotency key; a retried request cannot create a duplicate log.
+  clientRequestId String?
+  /// "NORMAL" (entered on the workout day) | "BACKDATED" (entered later). Set by the server, never the client.
+  entryType       String   @default("NORMAL")
+  /// Revision, incremented on every edit. Offline edits carry the version they were based on (conflict detection).
+  version         Int      @default(1)
+  /// When the entry was typed in (audit trail), as opposed to `date`.
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, clientRequestId])
+  @@index([userId, date])
+  @@index([userId, exerciseId, date])
+}
+
+/// Server-ordered change feed for offline clients. `seq` is assigned by the database, so ordering never
+/// depends on device clocks. A row only names what changed; pulls send the entity's current state.
+/// userId NULL = a change visible to everyone (the exercise catalogue).
+model SyncChange {
+  seq        Int      @id @default(autoincrement())
+  userId     String?
+  /// "LOG" | "SESSION" | "EXERCISE" | "RESET" | "USER"
+  entityType String
+  entityId   String
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, seq])
+}
+
+/// Idempotency record of every offline operation the server has processed: a replayed operation
+/// (lost response, retry, second tab) returns the stored result instead of being applied twice.
+model SyncOperation {
+  userId      String
+  operationId String
+  type        String
+  /// "applied" | "conflict" | "rejected"
+  status      String
+  /// JSON result returned to the client.
+  result      String
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, operationId])
+}
+
+/// One timed session of a DURATION exercise. Never a rep: durations live only here, in whole seconds.
+/// The id is a UUID made on the device, so a retried or replayed "finish" can never create a second row.
+model DurationSession {
+  id              String   @id
+  userId          String
+  exerciseId      String
+  /// Day the session started, in the user's timezone (YYYY-MM-DD). Every statistic uses this.
+  date            String
+  /// Goal in force for that day, frozen with the session (later goal edits never rewrite it).
+  targetSeconds   Int
+  /// Actual time, measured from timestamps on the device.
+  durationSeconds Int
+  /// max(0, durationSeconds - targetSeconds), set by the server.
+  extraSeconds    Int
+  /// durationSeconds >= targetSeconds, set by the server.
+  goalAchieved    Boolean
+  startedAt       DateTime
+  completedAt     DateTime
+  /// "NORMAL" | "BACKDATED", like RepLog.entryType.
+  entryType       String   @default("NORMAL")
+  createdAt       DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+
+  @@index([userId, date])
+  @@index([userId, exerciseId, date])
+}
+
+/// An exercise icon uploaded by an admin. The image is stored here (already validated and, for SVG, rebuilt
+/// from an allow-list), never on disk, so no file path exists to leak or traverse. Icons are immutable.
+model CustomIcon {
+  id        String   @id @default(cuid())
+  nameAr    String
+  nameEn    String
+  /// "image/png" | "image/webp" | "image/svg+xml"
+  mimeType  String
+  data      Bytes
+  width     Int
+  height    Int
+  size      Int
+  /// SHA-256 of `data`: the same image cannot be added twice.
+  sha256    String   @unique
+  createdAt DateTime @default(now())
+
+  createdById String?
+  createdBy   User?   @relation(fields: [createdById], references: [id], onDelete: SetNull)
+}

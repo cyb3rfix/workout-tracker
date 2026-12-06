@@ -1,0 +1,40 @@
+node_modules/
+dist/
+.env
+# SQLite databases hold every user's data: never commit them, their journals or any copy of them.
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.bak
+backups/
+e2e/screenshots/
+*.log
+run/
+logs/
+# TLS: site certificate + private key, and the CA copy for phones. Never commit keys or CA files.
+certs/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Any other environment / secret files (the documented template stays tracked).
+.env.*
+!.env.example
+*.crt
+*.cer
+*.jks
+*.secret
+secrets/
+
+# Build and tool output
+build/
+coverage/
+*.tsbuildinfo
+.vite/
+
+# Personal notes vault (not part of the app)
+obsidian/

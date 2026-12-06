@@ -1,0 +1,29 @@
+{
+  "name": "daily-workout-tracker",
+  "private": true,
+  "version": "1.0.0",
+  "author": "Cyb3rFix (https://github.com/cyb3rfix)",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,client -c blue,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w server && npm run build -w client",
+    "start": "npm run start -w server",
+    "test": "npm run test -w server",
+    "db:migrate": "npm run db:migrate -w server",
+    "db:seed": "npm run db:seed -w server",
+    "setup": "npm install && npm run db:migrate && npm run db:seed",
+    "test:e2e": "node e2e/ui.e2e.mjs",
+    "test:e2e:offline": "node e2e/offline.e2e.mjs",
+    "test:e2e:icons": "node e2e/icons-nav.e2e.mjs",
+    "test:e2e:unreachable": "node e2e/unreachable.e2e.mjs",
+    "test:e2e:timed": "node e2e/timed-icons.e2e.mjs",
+    "test:e2e:goals": "node e2e/goals.e2e.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "playwright": "1.65.2"
+  }
+}

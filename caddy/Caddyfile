@@ -1,0 +1,56 @@
+# Daily Workout Tracker: HTTPS on the local network (docs/en/https.md).
+#
+# Started and stopped by start.bat / stop.bat (scripts/lan.mjs), which fill in the {$WT_*} values:
+#   WT_SITES        https://localhost:443, https://127.0.0.1:443, https://<this computer's LAN IP>:443
+#   WT_CERT/WT_KEY  certs/workout-cert.pem and certs/workout-key.pem, made by mkcert for exactly those names
+#   WT_DEFAULT_SNI  the LAN IP: certificate used when a browser sends no name (connections by IP address)
+#   WT_UPSTREAM     127.0.0.1:<LAN_PORT>, the app (website + /api), which then listens on loopback only
+#
+# Check it by hand with:  caddy validate --config caddy/Caddyfile   (after setting the variables)
+
+{
+	# No admin API: nothing on this computer can reconfigure the proxy. The launcher stops it by its PID.
+	admin off
+	# Certificates come from mkcert; never contact a public CA and never listen on port 80.
+	auto_https off
+	default_sni {$WT_DEFAULT_SNI}
+	servers {
+		# HTTP/3 would need UDP 443 in the firewall as well; TCP only keeps one rule.
+		protocols h1 h2
+	}
+	log {
+		output stderr
+		format console
+		level WARN
+	}
+}
+
+{$WT_SITES} {
+	tls "{$WT_CERT}" "{$WT_KEY}" {
+		protocols tls1.2 tls1.3
+	}
+
+	# Same rule as the app's LAN_ONLY: only devices on the local network (and this computer) get an answer.
+	@outside not remote_ip private_ranges
+	abort @outside
+
+	# Don't advertise the proxy software.
+	header -Server
+	header -Via
+
+	# One upstream serves the website and the API (/api/...). Paths, the Host header and cookies pass
+	# through unchanged; Caddy sets X-Forwarded-For/-Proto/-Host itself and drops any a client sent, so
+	# the app (TRUST_PROXY=loopback) sees the real device address and knows the request was HTTPS.
+	reverse_proxy {$WT_UPSTREAM} {
+		# Fail fast with a clear page instead of hanging when the app is not running.
+		transport http {
+			dial_timeout 3s
+		}
+	}
+
+	handle_errors 502 503 504 {
+		header Content-Type "text/plain; charset=utf-8"
+		header Cache-Control no-store
+		respond "Daily Workout Tracker is not running on the server computer. Start it with start.bat." 502
+	}
+}

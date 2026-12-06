@@ -1,0 +1,463 @@
+@import 'tailwindcss';
+/* Fonts ship with the app (no network, works offline): Fraunces for display and big numbers,
+   Plus Jakarta Sans for the interface, Readex Pro for Arabic. */
+@import '@fontsource-variable/fraunces/opsz.css';
+@import '@fontsource-variable/fraunces/opsz-italic.css';
+@import '@fontsource-variable/plus-jakarta-sans';
+@import '@fontsource-variable/readex-pro/wght.css';
+
+/*
+ * "The Wave" design tokens (docs/reference/design-brief.md §3, copied exactly). Components use roles (bg-surface, text-ink,
+ * bg-primary…), never raw colours. `--accent` (butter) is reserved for achievements.
+ */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f7f5fa;
+  --surface: #ffffff;
+  --surface-2: #ece9f5;
+  --border: #e4e0ee;
+  --border-strong: #cfc9de;
+  --text: #1c1a2b;
+  --text-2: #5e5a72;
+  --text-muted: #716c86;
+  --sidebar: #1c1a2b;
+  --sidebar-active: #2e2a47;
+  --primary: #4b3f9e;
+  --on-primary: #ffffff;
+  --hero: #4b3f9e;
+  --ink: #1c1a2b;
+  --on-ink: #f7f5fa;
+  --accent: #f3d27a;
+  --on-accent: #3a2e0c;
+  --success: #2f7d55;
+  --success-bg: #e2f2e9;
+  --danger: #b53d33;
+  --danger-bg: #fbe7e5;
+  --focus-ring: rgba(75, 63, 158, 0.18);
+  --scale-1: #ece9f5;
+  --scale-2: #d7d1f8;
+  --scale-3: #bdb4f5;
+  --scale-4: #8b80dd;
+  --scale-5: #4b3f9e;
+  --chart-1: #4b3f9e;
+  --chart-2: #bdb4f5;
+  --chart-3: #f3d27a;
+
+  --font-display: 'Fraunces Variable', 'Fraunces', serif;
+  --font-ui: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', 'Readex Pro Variable', system-ui, sans-serif;
+  --font-ar: 'Readex Pro Variable', 'Readex Pro', system-ui, sans-serif;
+  --radius-sm: 12px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
+  --radius-xl: 32px;
+  --radius-pill: 999px;
+
+  /* Fixed values the spec names in prose (§3, §4, §6, §8), kept here so components stay hex-free. */
+  --on-sidebar: #f2f0f8;
+  --on-sidebar-2: #b5b0cc;
+  --sidebar-icon: #bdb4f5;
+  /* Status text on the always-dark sidebar (the light-theme success/danger are too dark there). */
+  --sidebar-success: #7fd9a8;
+  --sidebar-danger: #f28b82;
+  --on-hero: #f7f5fa;
+  --avg-line: #d9a93a;
+  --backdrop: rgba(11, 10, 20, 0.55);
+  --logo-tile: #4b3f9e;
+  --logo-wave: #f7f5fa;
+  --logo-dot: #f3d27a;
+  /* Hover: primary mixed 10% darker in light, lighter in dark (§6). */
+  --primary-hover: color-mix(in srgb, var(--primary) 90%, #000);
+  --shadow-pop: 0 1px 2px rgba(28, 26, 43, 0.04), 0 16px 40px -20px rgba(28, 26, 43, 0.22);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #121020;
+  --surface: #1c1a2b;
+  --surface-2: #26233a;
+  --border: #2f2b46;
+  --border-strong: #45405f;
+  --text: #f2f0f8;
+  --text-2: #b5b0cc;
+  --text-muted: #8f8aa8;
+  --sidebar: #0b0a14;
+  --sidebar-active: #26233a;
+  --primary: #a79cf7;
+  --on-primary: #14122a;
+  --hero: #3a3180;
+  --ink: #f2f0f8;
+  --on-ink: #14122a;
+  --accent: #f3d27a;
+  --on-accent: #3a2e0c;
+  --success: #7fd9a8;
+  --success-bg: #173328;
+  --danger: #f28b82;
+  --danger-bg: #3a1d1c;
+  --focus-ring: rgba(167, 156, 247, 0.25);
+  --scale-1: #26233a;
+  --scale-2: #3d3670;
+  --scale-3: #5b4fb8;
+  --scale-4: #8b80dd;
+  --scale-5: #bdb4f5;
+  --chart-1: #a79cf7;
+  --chart-2: #5b4fb8;
+  --chart-3: #f3d27a;
+  --primary-hover: color-mix(in srgb, var(--primary) 90%, #fff);
+  /* Dark mode uses no shadows: depth comes from bg → surface → surface-2. */
+  --shadow-pop: none;
+}
+
+/* Before a choice is saved, follow the system theme (boot.js sets data-theme only once one is stored). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #121020;
+    --surface: #1c1a2b;
+    --surface-2: #26233a;
+    --border: #2f2b46;
+    --border-strong: #45405f;
+    --text: #f2f0f8;
+    --text-2: #b5b0cc;
+    --text-muted: #8f8aa8;
+    --sidebar: #0b0a14;
+    --sidebar-active: #26233a;
+    --primary: #a79cf7;
+    --on-primary: #14122a;
+    --hero: #3a3180;
+    --ink: #f2f0f8;
+    --on-ink: #14122a;
+    --accent: #f3d27a;
+    --on-accent: #3a2e0c;
+    --success: #7fd9a8;
+    --success-bg: #173328;
+    --danger: #f28b82;
+    --danger-bg: #3a1d1c;
+    --focus-ring: rgba(167, 156, 247, 0.25);
+    --scale-1: #26233a;
+    --scale-2: #3d3670;
+    --scale-3: #5b4fb8;
+    --scale-4: #8b80dd;
+    --scale-5: #bdb4f5;
+    --chart-1: #a79cf7;
+    --chart-2: #5b4fb8;
+    --chart-3: #f3d27a;
+    --primary-hover: color-mix(in srgb, var(--primary) 90%, #fff);
+    --shadow-pop: none;
+  }
+}
+
+/*
+ * Motion tokens. One vocabulary for every transition and animation (see docs/reference/design-system.md §6):
+ * press 120 · hover 160 · small UI 200 · modal 240 · page 220 · value change 320 · progress 600 · chart 520.
+ */
+:root {
+  --dur-press: 120ms;
+  --dur-hover: 160ms;
+  --dur-ui: 200ms;
+  --dur-modal: 240ms;
+  --dur-page: 220ms;
+  --dur-value: 320ms;
+  --dur-progress: 600ms;
+  --dur-chart: 520ms;
+  /* Decelerate: things arriving. Standard: things changing in place. Pop: small confirmations only. */
+  --motion-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --motion-pop: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--text-2);
+  --color-muted: var(--text-muted);
+  --color-on-ink: var(--on-ink);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-hero: var(--hero);
+  --color-on-hero: var(--on-hero);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-on-sidebar: var(--on-sidebar);
+  --color-on-sidebar-2: var(--on-sidebar-2);
+  --color-sidebar-icon: var(--sidebar-icon);
+  --color-sidebar-success: var(--sidebar-success);
+  --color-sidebar-danger: var(--sidebar-danger);
+  --color-backdrop: var(--backdrop);
+  --color-scale-1: var(--scale-1);
+  --color-scale-2: var(--scale-2);
+  --color-scale-3: var(--scale-3);
+  --color-scale-4: var(--scale-4);
+  --color-scale-5: var(--scale-5);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --shadow-pop: var(--shadow-pop);
+  --shadow-focus: 0 0 0 4px var(--focus-ring);
+  --font-sans: var(--font-ui);
+  --font-display: var(--font-display);
+  --radius-pill: var(--radius-pill);
+  --ease-smooth: var(--motion-out);
+  --ease-standard: var(--motion-standard);
+  --ease-pop: var(--motion-pop);
+  --default-transition-duration: var(--dur-hover);
+  --default-transition-timing-function: var(--motion-out);
+}
+
+@layer base {
+  /* Table headers read from the line start (RTL-aware); utilities such as text-end still win. */
+  th {
+    text-align: start;
+  }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+html[lang='ar'] body {
+  font-family: var(--font-ar);
+  /* Arabic script is taller: give it room so lines never touch. */
+  line-height: 1.65;
+}
+
+/* Display type: titles and big numbers. Titles mix regular with an italic light word in --primary. */
+.font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+.font-display em {
+  font-style: italic;
+  font-weight: 300;
+  color: var(--primary);
+}
+/* Arabic titles: Readex (Fraunces has no Arabic, and Arabic has no italic); keep the colour accent. */
+html[lang='ar'] .font-display {
+  font-family: var(--font-ar);
+  letter-spacing: 0;
+  font-weight: 500;
+}
+html[lang='ar'] .font-display em {
+  font-style: normal;
+  font-weight: 400;
+}
+/* Big numbers stay in Fraunces in both languages. */
+.big-num,
+html[lang='ar'] .big-num {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+}
+.eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+html[lang='ar'] .eyebrow {
+  letter-spacing: 0;
+  font-size: 13px;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--primary) 28%, transparent);
+}
+
+/* Numbers stay left-to-right and aligned in tables and stat tiles, even in Arabic. */
+.num {
+  font-variant-numeric: tabular-nums;
+  unicode-bidi: isolate;
+  direction: ltr;
+}
+
+/* Focus (§6): a soft 4px ring in --focus-ring, plus a thin primary outline so it shows on every surface. */
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--focus-ring);
+}
+
+/*
+ * Motion. Entrances use `backwards` fill so the element returns to its own styles afterwards (hover and
+ * value transitions keep working). Exits are instant or very short: closing must never feel slow.
+ * Only transform and opacity animate, except one-shot colour/shadow confirmations.
+ */
+dialog[open] {
+  animation: wt-pop var(--dur-modal) var(--motion-out) backwards;
+}
+dialog[open]::backdrop {
+  background: var(--backdrop);
+  animation: wt-fade var(--dur-modal) var(--motion-out) backwards;
+}
+@keyframes wt-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+@keyframes wt-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes wt-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+/* Content arriving: cards, list rows, toasts. */
+.animate-rise {
+  animation: wt-rise 280ms var(--motion-out) backwards;
+}
+/* Route change: a short fade with a 4px settle, so navigation never waits on it. */
+.wt-page {
+  animation: wt-page var(--dur-page) var(--motion-out) backwards;
+}
+@keyframes wt-page {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+/* Loaded content replacing a skeleton. */
+.wt-fade-in {
+  animation: wt-fade var(--dur-ui) var(--motion-out) backwards;
+}
+/* A number that just changed: the new value rolls up into place (the text is final immediately). */
+.wt-tick {
+  display: inline-block;
+  animation: wt-tick var(--dur-value) var(--motion-out) backwards;
+}
+@keyframes wt-tick {
+  from {
+    opacity: 0.25;
+    transform: translateY(0.35em);
+  }
+}
+/* Linear progress: a full-width fill slid into place (keeps the rounded end, animates on the compositor). */
+.wt-bar {
+  --flip: 1;
+  transform: translateX(calc((var(--p) * 1% - 100%) * var(--flip)));
+  transition:
+    transform var(--dur-progress) var(--motion-out),
+    background-color var(--dur-ui) var(--motion-standard);
+  animation: wt-bar-in var(--dur-progress) var(--motion-out) backwards;
+}
+[dir='rtl'] .wt-bar {
+  --flip: -1;
+}
+@keyframes wt-bar-in {
+  from {
+    transform: translateX(calc(-100% * var(--flip)));
+  }
+}
+/* Circular progress: the arc draws from zero on first show, then follows value changes. */
+.wt-ring {
+  transition:
+    stroke-dashoffset var(--dur-progress) var(--motion-out),
+    stroke var(--dur-ui) var(--motion-standard);
+  animation: wt-ring-in 900ms var(--motion-out) 80ms backwards;
+}
+@keyframes wt-ring-in {
+  from {
+    stroke-dashoffset: var(--ring-c);
+  }
+}
+/* Goal reached: one soft ring that spreads out from the element, once. */
+.wt-celebrate {
+  animation: wt-celebrate 900ms var(--motion-out);
+}
+@keyframes wt-celebrate {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 14px color-mix(in srgb, var(--success) 0%, transparent);
+  }
+}
+/* Small confirmations (a check appearing, a badge changing state). */
+.wt-pop-in {
+  animation: wt-pop-in 360ms var(--motion-pop) backwards;
+}
+@keyframes wt-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+.wt-leave {
+  animation: wt-leave 160ms var(--motion-standard) forwards;
+}
+@keyframes wt-leave {
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+/* Skeletons breathe gently; they only exist while a real request is in flight. */
+.wt-skeleton {
+  animation: wt-breathe 1.6s var(--motion-standard) infinite;
+}
+/* Skeleton pulse: opacity 0.6 -> 1 (docs/reference/design-brief.md §8). */
+@keyframes wt-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+/*
+ * Reduced motion: no movement, no looping, no drawing-in; values and states change instantly. Colour
+ * feedback on hover/press stays (it is how the interface answers), just without travel.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-property: color, background-color, border-color, outline-color, opacity !important;
+    transition-duration: 120ms !important;
+    scroll-behavior: auto !important;
+  }
+  .active\:scale-\[0\.97\]:active,
+  .active\:scale-95:active {
+    scale: none;
+  }
+}
+
+/* Stat band (docs/reference/design-brief.md §6): hairline dividers between columns, none before the first cell of a row. */
+.stat-cell + .stat-cell {
+  border-inline-start: 1px solid var(--border);
+}
